@@ -1,0 +1,19 @@
+# Project baseline for `zombi2 species --params`.
+# Grid parameters with any non-baseline alternative appear in every alternative's path.
+# A missing seed is generated deterministically per simulation and replicate.
+# seed = 42  # An explicit seed is reused, even across replicates.
+
+birth = 1.0
+death = 0.0
+
+# Use only ONE stop condition. Comment n-extant out before using total-time.
+n-extant = 20
+# total-time = 5.0
+max-lineages = 100000
+
+sampling = 1.0
+fossils = 0.0
+# mass-extinction = [[3.0, 0.75]]  # Needs total-time; each pair is time, fraction.
+
+# Omit write to produce all applicable outputs, including downstream inputs.
+# Run directories, flat layout, and force are managed by the workflow.

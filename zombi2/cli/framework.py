@@ -34,6 +34,9 @@ Joint
 
 Tools
   tools                analyses that read a finished run (homology, markers, recphylo, …)
+
+Simulation suites
+  snakemake            prepare datasets across parameter combinations and replicates
 """
 
 

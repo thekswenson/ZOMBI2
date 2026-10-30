@@ -1,0 +1,26 @@
+# Project baseline for `zombi2 sequences --params`.
+# A missing seed is generated deterministically per simulation and replicate.
+# seed = 42
+model = "jc69"
+length = 1000  # Comment out for nucleotide genomes: each block has its own length.
+
+# Model-specific parameters: activate only for a model that reads them.
+# kappa = 2.0  # k80 or hky85
+# frequencies = [0.25, 0.25, 0.25, 0.25]  # hky85 or gtr: ONE fixed array here.
+# exchangeabilities = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]  # gtr
+
+# Rate defaults to 1.0. Leave it unset when solving for a divergence instead.
+# substitution = 1.0
+# divergence = 0.2
+# gamma-shape = 0.5  # Optional across-site rate variation.
+# invariant = 0.0
+# rate-categories = 4  # Needs gamma-shape.
+
+# Only for nucleotide genomes: unconstrained spacer between genes.
+# intergene-model = "jc69"
+# intergene-speed = 3.0
+
+# Omit write to produce every applicable default output.
+# compact = false
+# stream = false
+# parallel = 1  # Optional worker count; CLI default is automatic.

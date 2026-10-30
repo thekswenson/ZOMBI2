@@ -1,0 +1,22 @@
+# The Parameters/*.toml files define this project's baseline defaults.
+# Here, scalars fix one value and lists enumerate alternatives (Cartesian product).
+# A list-valued alternative needs a nested list; see the frequencies example below.
+
+[suite]
+simdir = "simulations"
+species_reps = 1
+genomes_reps = 1
+sequences_reps = 1
+
+[species]
+# n-extant = [10, 20]
+# birth = [0.5, 1.0]
+
+[genomes]
+# duplication = [0.1, 0.2]
+# loss = [0.1, 0.25]
+
+[sequences]
+# length = [500, 1000]
+# model = "gtr"
+# frequencies = [[0.25, 0.25, 0.25, 0.25], [0.3, 0.2, 0.2, 0.3]]

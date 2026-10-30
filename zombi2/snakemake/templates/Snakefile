@@ -1,0 +1,11 @@
+"""Generate zombi2 datasets across parameter combinations and replicates."""
+from zombi2.snakemake.parameters import ZOMBI2_SNAKEFILE
+
+include: ZOMBI2_SNAKEFILE
+
+
+rule all:
+    """Generate every configured Species → Genomes → Sequences dataset."""
+    input:
+        build_all_zombi2_targets
+    default_target: True

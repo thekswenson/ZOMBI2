@@ -1,0 +1,188 @@
+# Snakemake simulation suites
+
+<!-- --8<-- [start:snakemake] -->
+
+A simulation suite generates datasets over a Cartesian product of parameter values, with separate
+replicates for Species, Genomes and Sequences. It is for benchmarking downstream methods; it is not
+the software's own unit-test suite. Species simulations are shared by all matching Genomes runs,
+and Genomes simulations by all matching Sequences runs.
+
+### Prepare and run a suite
+
+The optional workflow runner requires Python 3.11 or newer. Preparing a suite and running zombi2
+itself do not require Snakemake.
+
+```bash
+pip install 'zombi2[snakemake]'
+zombi2 snakemake my_suite
+cd my_suite
+# Edit config.toml and Parameters/*.toml before running.
+snakemake -c 1
+```
+
+The setup command creates `Snakefile`, `config.toml`, and three baseline files:
+`Parameters/species.toml`, `Parameters/genomes.toml`, and `Parameters/sequences.toml`.
+Existing files are never overwritten. Each baseline is an ordinary zombi2 `--params` TOML file;
+its comments explain conditional defaults and model-specific options. For example, replace the
+Species `n-extant` stop condition with `total-time` rather than enabling both.
+
+These files define **this project's defaults**, not immutable package defaults. Keep them with the
+suite so it remains reproducible. When any alternative of a grid parameter differs from its
+baseline, that parameter appears in directory names for **all** its alternatives, including the
+baseline value.
+Run `snakemake -n` to inspect the jobs before starting them; `-c` sets the number of available cores.
+
+### Baselines and grids
+
+In `config.toml`, a scalar fixes one parameter and a list enumerates alternatives. Each parameter's
+alternatives are combined with every alternative of the others. The following configuration produces
+two Species replicates, each with two Genomes replicates, and two lengths per Genomes run:
+
+```toml
+[suite]
+simdir = "simulations"
+species_reps = 2
+genomes_reps = 2
+sequences_reps = 1
+
+[species]
+n-extant = 10
+
+[genomes]
+loss = [0.1, 0.25]
+
+[sequences]
+length = [500, 1000]
+```
+
+That gives 2 Species runs, 8 Genomes runs and 16 Sequences runs. Baseline arrays, by contrast, are
+single parameter values. For example, these lines in `Parameters/sequences.toml` fix the model and
+its four nucleotide frequencies:
+
+```toml
+model = "gtr"
+frequencies = [0.3, 0.2, 0.2, 0.3]
+```
+
+To sweep whole frequency arrays, use nested arrays in `config.toml`:
+
+```toml
+[sequences]
+model = "gtr"
+length = [500, 1000]
+frequencies = [
+    [0.25, 0.25, 0.25, 0.25],
+    [0.30, 0.20, 0.20, 0.30],
+]
+```
+
+This creates four combinations: two lengths times two frequency arrays. A flat array in the grid
+would instead enumerate scalar values, which is not valid for `frequencies`. For a fixed array in
+the grid, wrap it once: `frequencies = [[0.3, 0.2, 0.2, 0.3]]`.
+
+Ordinary zombi2 rate expressions remain strings, for example
+`loss = ["PerCopy(0.1)", "PerCopy(0.2).changing_at({0: 1.0, 3: 2.0})"]`.
+Keep model-specific settings consistent when sweeping models or resolutions. Do not remove the
+outputs needed by later stages; the baseline templates retain all applicable default outputs.
+
+### Replicates, paths and protection
+
+Replicate numbers start at zero. Without an explicit `seed`, the workflow derives a deterministic
+seed per simulation and replicate, recording it in the generated parameters and normal run logs.
+Adding a Sequences combination does not change the Species or Genomes simulation it reuses.
+An explicit seed in a baseline or grid is honored unchanged, so replicates with that seed can be
+identical intentionally.
+
+Each stage lives beneath `simulations/species/`, `simulations/genomes/`, or
+`simulations/sequences/`. Parameter paths accumulate hierarchically: Species parameters and
+replicate, then Genomes parameters and replicate, then Sequences parameters and replicate.
+A grid parameter contributes a path component when at least one of its alternatives differs from
+its project baseline; every alternative then includes that component. For example, with baseline
+`duplication = 0.2`, the grid `duplication = [0.1, 0.2]` produces both `duplication-0.1` and
+`duplication-0.2`. A parameter set only to its baseline value is omitted. Complex values are encoded
+safely in path names. Parameters appear in alphabetical order, independent
+of the order of keys in the grid. For example, a baseline-only final run is at
+`simulations/sequences/speciesparams-rep0/genomesparams-rep0/sequencesparams-rep0/run/`.
+Levels without parameter components add only their replicate directory, with no placeholder directory.
+The terminal `run/` keeps baseline and non-baseline combinations from overlapping. Each completed
+Sequences run is a self-contained zombi2 run with `species/`, `genomes/`, `sequences/`, and the usual
+`run.zombi2` report. Effective per-level TOML files are copied into its `.suite/` directory.
+Workflow parameters, execution logs, and locks live under a simulation-root-specific subdirectory
+of the project's `.zombi2/` directory; keep that workflow state when resuming a suite.
+
+Completed simulations are protected by per-job lock files. A second unchanged invocation does
+nothing. Forcing execution or changing an input baseline does **not** silently replace a locked
+simulation. The error identifies its lock and dataset directory; remove **both** only when
+intentionally regenerating that simulation and account for all downstream datasets sharing it.
+Completion markers are tracked rather than dataset directories, so Snakemake cannot delete the
+dataset before the lock check. If a forced attempt removes a completion marker, its lock and data
+remain protected. Prefer a new `simdir` when
+changing a completed suite's baselines. Do not bypass protection with `--force` on the simulation
+commands.
+
+### Include the rules in another Snakefile
+
+The include interface is independent of the setup command. Start with the same project TOML files,
+then include the packaged library in your own Snakefile:
+
+```snakemake
+from zombi2.snakemake.parameters import ZOMBI2_EXPORT_SNAKEFILE
+
+include: ZOMBI2_EXPORT_SNAKEFILE
+
+rule all:
+    input:
+        build_all_zombi2_targets
+    default_target: True
+```
+
+`ZOMBI2_SNAKEFILE` is the equivalent include used by the generated template.
+`build_all_zombi2_targets` supplies the final configured simulation targets for another rule's
+inputs. Keep your own aggregate rule explicitly marked `default_target: True` so an included
+wildcard rule does not become the default target. To select another project's TOML config, set
+`config["zombi2_config"] = "/path/to/project/config.toml"` before the include; its `Parameters/`
+and relative `simdir` are resolved beside that config.
+
+The included rules expose these helpers:
+
+| Name | Meaning |
+|---|---|
+| `ZOMBI2_SUITE` | Validated suite; `jobs(level)` returns jobs with typed effective parameters |
+| `ZOMBI2_SIMDIR` | Absolute simulation root |
+| `ZOMBI2_SPECIES_DIRS`, `ZOMBI2_GENOMES_DIRS`, `ZOMBI2_SEQUENCES_DIRS` | Relative parameter paths with expanded replicate numbers, without trailing slashes |
+| Corresponding `_DIRS_WILDCARD` names | Parameter paths containing `{species_rep}`, `{genomes_rep}`, `{sequences_rep}` as applicable |
+| Corresponding `_STRINGS` and `_STRINGS_WILDCARD` names | Single-component labels for the same parameter paths |
+| `build_all_zombi2_targets` | Final completion markers; call with `level="species"` or `level="genomes"` for earlier stages |
+
+For a downstream analysis, depend on completion markers and obtain the datasets from the suite:
+
+```snakemake
+rule analyze:
+    input:
+        build_all_zombi2_targets
+    output:
+        "analysis.done"
+    params:
+        runs=[str(ZOMBI2_SUITE.output_dir("sequences", p)) for p in ZOMBI2_SEQUENCES_DIRS]
+    shell:
+        "my_analysis {params.runs:q} && touch {output:q}"
+```
+
+The analysis executable above stands for your own program. The marker dependency schedules the
+simulations, while `params.runs` supplies their paths; arbitrary files inside a dataset are not
+individual Snakemake outputs. Python helpers are also available without importing Snakemake:
+`Suite(project).parameter_dirs(level, expanded=False)` and `parameter_strings` provide the wildcard
+forms, and `Suite(project).targets(level)` provides the expanded completion markers.
+The Python API uses `Level`, imported from `zombi2.snakemake.parameters`, for level arguments:
+`Level.SPECIES`, `Level.GENOMES`, and `Level.SEQUENCES`. Iterate over `Level` in workflow order;
+`Level(text)` converts and validates an external string. Each member's `predecessor` property
+returns the preceding level (`None` for Species), and `chain` returns the ordered levels up to and
+including that member. The members retain their lowercase string
+values for configuration keys, paths, and CLI commands.
+
+This ports Zombi's simulation-suite design, replacing `zombiSnakemake` with
+`zombi2 snakemake`, YAML/TSV configuration with TOML, and T/G/S modes with the native Species,
+Genomes and Sequences commands. Traits, Joint, and downstream-analysis exporters are not included
+in this first port.
+
+<!-- --8<-- [end:snakemake] -->

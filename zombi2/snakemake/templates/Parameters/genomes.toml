@@ -1,0 +1,54 @@
+# Project baseline for `zombi2 genomes --params`.
+# A missing seed is generated deterministically per simulation and replicate.
+# seed = 42
+resolution = "family"  # family, ordered, nucleotide
+
+# Explicitly record the rates of an ordinary default CLI run.
+duplication = 0.2
+transfer = 0.1
+loss = 0.25
+origination = 0.5
+transfer-to = "uniform"
+replacement = 0.0
+self-transfer = false
+max-family-size = 10  # "none" removes the cap.
+initial-families = 100  # Comment out for nucleotide resolution.
+# burn-in = 25.0  # Needs initial-families = 0 and duplication < loss.
+
+# Structured genomes: activate these only at ordered/nucleotide resolution.
+# inversion = 0.0
+# transposition = 0.0
+# translocation = 0.0
+# chromosomes = 1
+# topology = "circular"
+# fission = 0.0
+# fusion = 0.0
+# chromosome-origination = 0.0
+# chromosome-loss = 0.0
+# inversion-probability = 0.0
+
+# Nucleotide genomes only; GFF/FASTA input replaces a synthetic root.
+# root-length = 10000
+# gene-length = 500
+# genes = 10  # Optional; omitted by default.
+# gff = "root.gff"
+# fasta = "root.fasta"
+# trim-overlaps = false
+# origination-extent = 1
+# deletion = 0.0
+# insertion = 0.0
+# deletion-extent = 1
+# insertion-extent = 1
+
+# Extents are model-dependent; omission keeps the CLI's resolution-specific defaults.
+# inversion-extent = 1
+# transposition-extent = 1
+# translocation-extent = 1
+# loss-extent = 1
+# duplication-extent = 1
+# transfer-extent = 1
+
+# Omit write to retain all applicable outputs and the Sequences handoff.
+# compact = false
+# stream = false
+# parallel = 1  # Optional worker count; CLI default is automatic.

@@ -15,14 +15,15 @@ import sys
 import warnings
 
 from zombi2 import __version__
-from zombi2.cli import genomes, joint, sequences, species, tools, traits
+from zombi2.cli import genomes, joint, sequences, snakemake, species, tools, traits
 from zombi2.cli.framework import (
     _DESCRIPTION, ZombiHelpFormatter, _add_subcommand, _apply_params_file, _banner, _examples, warn,
 )
 
 #: command name -> handler; the single source of dispatch
 _RUN = {"species": species.run, "genomes": genomes.run, "sequences": sequences.run,
-        "traits": traits.run, "joint": joint.run, "tools": tools.run}
+        "traits": traits.run, "joint": joint.run, "tools": tools.run,
+        "snakemake": snakemake.run}
 
 
 def _route_library_warnings_to_stderr() -> None:
@@ -193,6 +194,18 @@ def main(argv: list[str] | None = None) -> int:
         epilog=_examples(
             "  # homology tables (S/D/T — the event at each pair's ancestor) for a genomes run",
             "  zombi2 tools format out/ --format homology",
+        ))
+
+    _add_subcommand(
+        sub, "snakemake", "prepare a simulation suite across parameter combinations",
+        "Prepare a Snakemake suite for simulations "
+        "across parameter combinations and replicates.",
+        "zombi2 snakemake DIR",
+        snakemake._add_snakemake_args,
+        epilog=_examples(
+            "  zombi2 snakemake my_suite/",
+            "  # edit my_suite/config.toml and my_suite/Parameters/*.toml",
+            "  cd my_suite && snakemake -c 1",
         ))
 
     _apply_params_file(sub, argv)               # --params FILE seeds defaults; CLI flags override

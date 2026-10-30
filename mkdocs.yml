@@ -151,6 +151,7 @@ nav:
       - "tree": tools/tree.md
       - "treedist": tools/treedist.md
       - "compact": tools/compact.md
+  - Snakemake simulation suites: snakemake.md
   # One page per level, so the reference reads the way the library is laid out and the left column
   # is an index of the packages. The overview page carries the entry-point table.
   - API reference:

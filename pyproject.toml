@@ -54,6 +54,10 @@ Issues = "https://github.com/AADavin/zombi2/issues"
 # ruff release turn CI red without a change on our side. Bump it deliberately.
 dev = ["pytest>=7", "pytest-cov", "scipy>=1.10", "ruff>=0.12,<0.13", "mypy>=1.11"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
+
+# Snakemake 9 requires Python >=3.11; suite preparation and simulations still support 3.10.
+snakemake = ["snakemake>=9.12,<10"]
+
 # NOTE: there is no `reconparser` extra and no `bench` extra. Both used to be declared here for
 # code that is not in the package — `zombi2/tools/reconparser/` and a Snakefile under examples/ —
 # so `pip install zombi2[reconparser]` installed pandas for a feature that does not exist, and PyPI
@@ -91,7 +95,7 @@ gallery = ["phylustrator>=0.2.17", "cairosvg>=2.5", "matplotlib", "pillow"]
 
 # The `zombi2` CLI exposes one command per level — `species`, `genomes`, `sequences`, `traits` —
 # plus `joint`, which grows a species tree together with the level driving it, and `tools`, which
-# runs analyses over a finished run.
+# runs analyses over a finished run. `snakemake` prepares simulation suites.
 [project.scripts]
 zombi2 = "zombi2.cli.main:main"
 
