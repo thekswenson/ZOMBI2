@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -251,10 +253,11 @@ def test_parameter_writer_unicode_arrays_booleans_and_unchanged_mtime(tmp_path):
     assert path.stat().st_mtime_ns == timestamp
 
 
-def test_native_pipeline_self_contained_and_reruns_preserve_data(tmp_path, monkeypatch):
+def test_native_pipeline_links_upstream_and_reruns_preserve_data(tmp_path, monkeypatch):
     # Subprocesses must resolve this checkout even though their cwd is the project.
     monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1]))
-    suite = project(tmp_path)
+    project_dir = tmp_path / "project"
+    suite = project(project_dir)
 
     for level in ("species", "genomes", "sequences"):
         job = suite.jobs(level)[0]
@@ -266,8 +269,30 @@ def test_native_pipeline_self_contained_and_reruns_preserve_data(tmp_path, monke
         assert suite.lock_file(level, job.path).is_file()
         assert not suite.lock_file(level, job.path).with_suffix(".running").exists()
 
+    genomes = suite.output_dir("genomes", suite.jobs("genomes")[0].path)
+    genomes_command = suite.log_file("genomes", suite.jobs("genomes")[0].path).read_text(
+        encoding="utf-8"
+    ).splitlines()[0]
+    assert "--from" in genomes_command
+    assert str(suite.output_dir("species", suite.jobs("species")[0].path)) in genomes_command
+    assert (genomes / "species").is_symlink()
+    assert not Path(os.readlink(genomes / "species")).is_absolute()
+    assert (genomes / "species").resolve() == (
+        suite.output_dir("species", suite.jobs("species")[0].path) / "species"
+    ).resolve()
+
     final = suite.output_dir("sequences", suite.jobs("sequences")[0].path)
+    sequences_command = suite.log_file("sequences", suite.jobs("sequences")[0].path).read_text(
+        encoding="utf-8"
+    ).splitlines()[0]
+    assert "--from" in sequences_command
+    assert str(genomes) in sequences_command
     assert all((final / level).is_dir() for level in ("species", "genomes", "sequences"))
+    assert all((final / level).is_symlink() for level in ("species", "genomes"))
+    assert all(not Path(os.readlink(final / level)).is_absolute()
+               for level in ("species", "genomes"))
+    assert (final / "species").resolve() == (genomes / "species").resolve()
+    assert (final / "genomes").resolve() == (genomes / "genomes").resolve()
     assert all((final / ".suite" / f"{level}.toml").is_file()
                for level in ("species", "genomes", "sequences"))
     final_job = suite.jobs("sequences")[0]
@@ -281,6 +306,14 @@ def test_native_pipeline_self_contained_and_reruns_preserve_data(tmp_path, monke
 
     assert hashes == {str(p.relative_to(final)): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in final.rglob("*") if p.is_file()}
+
+    moved_project = tmp_path / "moved-project"
+    shutil.move(project_dir, moved_project)
+    moved_suite = Suite(moved_project)
+    moved_genomes = moved_suite.output_dir("genomes", moved_suite.jobs("genomes")[0].path)
+    moved_final = moved_suite.output_dir("sequences", moved_suite.jobs("sequences")[0].path)
+    assert (moved_genomes / "species").is_dir()
+    assert all((moved_final / level).is_dir() for level in ("species", "genomes"))
 
 
 def test_preexisting_output_and_active_lock_refused(tmp_path):

@@ -105,8 +105,10 @@ of the order of keys in the grid. For example, a baseline-only final run is at
 `simulations/sequences/speciesparams-rep0/genomesparams-rep0/sequencesparams-rep0/run/`.
 Levels without parameter components add only their replicate directory, with no placeholder directory.
 The terminal `run/` keeps baseline and non-baseline combinations from overlapping. Each completed
-Sequences run is a self-contained zombi2 run with `species/`, `genomes/`, `sequences/`, and the usual
-`run.zombi2` report. Effective per-level TOML files are copied into its `.suite/` directory.
+Sequences run has `species/`, `genomes/`, `sequences/`, and the usual `run.zombi2` report. Its
+inherited `species/` and `genomes/` directories are relative symbolic links to the upstream runs;
+keep those upstream runs alongside it, or move the whole simulation tree together, so the links
+continue to resolve. Effective per-level TOML files are copied into its `.suite/` directory.
 Workflow parameters, execution logs, and locks live under a simulation-root-specific subdirectory
 of the project's `.zombi2/` directory; keep that workflow state when resuming a suite.
 

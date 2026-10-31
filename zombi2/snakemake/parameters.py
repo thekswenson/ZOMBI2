@@ -552,8 +552,10 @@ class Suite:
         """Execute one job through the native CLI and publish its completed dataset.
 
         Call ``write_parameters(level, path)`` first! Any upstream job must
-        already have completed: this method copies its dataset but does not
-        execute dependencies. It invokes the equivalent of
+        already have completed: the CLI reads it through ``--from`` and the
+        published output links to its level directories. This method does not
+        execute dependencies.
+        It invokes the equivalent of
         ``zombi2 <level> STAGING --params FILE --quiet`` with the current Python
         interpreter and captures stdout/stderr in ``log_file(level, path)``.
 
@@ -597,18 +599,26 @@ class Suite:
                 shutil.rmtree(staging)
 
             parent_level = job.level.predecessor
+            upstream = None
 
             if job.upstream is not None and parent_level is not None:
-                shutil.copytree(self.output_dir(parent_level, job.upstream), staging)
-                (staging / ZOMBI2_COMPLETION_FLAG).unlink(missing_ok=True)
-            else:
-                staging.mkdir(parents=True)
+                upstream = self.output_dir(parent_level, job.upstream)
+            staging.mkdir(parents=True)
+
+            if upstream is not None:
+                upstream_suite = upstream / ".suite"
+
+                if upstream_suite.is_dir():
+                    shutil.copytree(upstream_suite, staging / ".suite")
 
             params = self.parameter_file(level, path)
             self.write_parameters(level, path, staging / ".suite" / f"{level}.toml")
             log.parent.mkdir(parents=True, exist_ok=True)
             command = [sys.executable, "-m", "zombi2.cli.main", level, str(staging),
                        "--params", str(params), "--quiet"]
+
+            if upstream is not None:
+                command.extend(("--from", str(upstream)))
 
             with log.open("w", encoding="utf-8") as handle:
                 handle.write(f"command: {command!r}\n")
@@ -618,6 +628,19 @@ class Suite:
 
             if result.returncode:
                 raise RuntimeError(f"zombi2 {level} failed (exit {result.returncode}); see {log}")
+
+            if upstream is not None:
+                for inherited_level in job.level.chain[:-1]:
+                    inherited = staging / inherited_level
+                    if inherited.is_symlink() or inherited.is_file():
+                        inherited.unlink()
+                    elif inherited.exists():
+                        shutil.rmtree(inherited)
+                    target = (upstream / inherited_level).resolve(strict=True)
+                    inherited.symlink_to(
+                        os.path.relpath(target, start=output),
+                        target_is_directory=True,
+                    )
 
             output.parent.mkdir(parents=True, exist_ok=True)
 
