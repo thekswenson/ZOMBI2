@@ -6,9 +6,10 @@ The suite never noticed: `pytest` and `mypy` both require `tomli` below 3.11, so
 supplied it and CI's 3.10 job passed happily. A plain ``pip install zombi2`` on 3.10 did not supply
 it, and the documented ``--params`` workflow died with a raw ``ModuleNotFoundError``.
 
-The lesson generalises past that one package: **a dev environment cannot test its own completeness**.
-So these tests read the declared metadata and compare it against what the code actually imports,
-rather than against what happens to be importable here.
+Python 3.11+ now supplies TOML parsing through the standard library, so the backport is no longer
+needed. The lesson generalises: **a dev environment cannot test its own completeness**. These tests
+compare declared metadata against actual imports, rather than what happens to be importable here,
+and guard the Python minimum that makes standard-library TOML parsing available.
 """
 
 from __future__ import annotations
@@ -16,16 +17,12 @@ from __future__ import annotations
 import ast
 import pathlib
 import sys
+import tomllib
 
 import pytest
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _PKG = _ROOT / "zombi2"
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:                                     # the very fallback this file is about
-    import tomli as tomllib               # type: ignore[no-redef]
 
 
 def _pyproject() -> dict:
@@ -47,21 +44,13 @@ def _declared_runtime_names() -> set[str]:
     return names
 
 
-#: Modules that are standard library on *some* supported Python but not on the one running this test.
-#: `sys.stdlib_module_names` answers for this interpreter alone, so on 3.10 `tomllib` — stdlib from
-#: 3.11 — reads as a third-party import and the check below fails on the very version it was written
-#: to protect. That is the same mistake in miniature as the bug this file exists for: a check that
-#: silently asks "what is true here?" when the question is "what is true for the package".
-_STDLIB_ON_A_LATER_PYTHON = {"tomllib"}
-
-
 def _third_party_imports() -> set[str]:
     """Every top-level module the package imports that is neither ours nor in the standard library.
 
     Read from the AST rather than by importing, so this reports what the *code* needs on a machine
     that does not happen to have it — which is the whole point."""
     ours = {"zombi2"}
-    stdlib = set(sys.stdlib_module_names) | _STDLIB_ON_A_LATER_PYTHON
+    stdlib = set(sys.stdlib_module_names)
     found: set[str] = set()
     for path in _PKG.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -89,24 +78,25 @@ def test_every_third_party_import_is_a_declared_dependency():
         f"`pip install zombi2` would not.")
 
 
-def test_tomli_is_declared_for_the_python_that_needs_it():
-    """Named on its own because it is the one that got away, and because the marker matters as much
-    as the name: declaring `tomli` unconditionally would install a redundant backport on 3.11+."""
-    deps = _pyproject()["project"]["dependencies"]
-    tomli = [d for d in deps if d.split(";")[0].strip().lower().startswith("tomli")]
-    assert tomli, "tomli must be declared: the CLI's --params reader imports it on Python 3.10"
-    assert "python_version" in tomli[0] and "3.11" in tomli[0], (
-        f"tomli must carry the marker that keeps it off 3.11+, got {tomli[0]!r}")
+def test_python_minimum_supports_standard_library_toml():
+    project = _pyproject()["project"]
+    assert project["requires-python"] == ">=3.11"
+    assert "Programming Language :: Python :: 3.11" in project["classifiers"]
+    assert "Programming Language :: Python :: 3.10" not in project["classifiers"]
 
 
-def test_the_params_reader_still_needs_the_backport_this_declares():
-    """If the floor ever rises to 3.11 the fallback goes, and so should the dependency. This fails
-    then, which is the reminder to remove both rather than carry a dependency nobody needs."""
+def test_tomli_is_not_a_runtime_dependency():
+    assert "tomli" not in _declared_runtime_names(), (
+        "Python 3.11+ supplies tomllib; the tomli backport is no longer needed")
+
+
+def test_the_params_reader_uses_standard_library_toml():
     source = (_PKG / "cli" / "_params.py").read_text(encoding="utf-8")
-    floor = _pyproject()["project"]["requires-python"]
-    if "3.10" in floor:
-        assert "tomli" in source, "the 3.10 fallback vanished but the floor is still 3.10"
-    else:
-        assert "tomli" not in source, (
-            "requires-python no longer includes 3.10, so the tomli fallback and the tomli "
-            "dependency can both go")
+    imports = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            imports.add(node.module.split(".")[0])
+    assert "tomllib" in imports
+    assert "tomli" not in imports, "the params reader must not retain the obsolete backport"

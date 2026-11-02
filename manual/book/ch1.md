@@ -91,7 +91,7 @@ Some questions that can be explored with ZOMBI2:
 
 ## Installing it
 
-ZOMBI2 needs Python 3.10 or newer and depends on NumPy and tqdm, plus the `tomli` backport on Python 3.10:
+ZOMBI2 needs Python 3.11 or newer and depends on NumPy, tqdm, and argcomplete:
 
 ```bash
 pip install zombi2

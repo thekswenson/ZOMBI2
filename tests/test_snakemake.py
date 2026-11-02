@@ -23,7 +23,9 @@ def test_setup_and_command_help(tmp_path, capsys):
     assert f"cd '{project}'" in output
     assert (project / "Snakefile").is_file()
     assert (project / "config.toml").is_file()
-    assert sorted(p.name for p in (project / "Parameters").iterdir()) == [
+    assert (project / "config.yaml").is_file()
+    assert not (project / "Parameters").exists()
+    assert sorted(p.name for p in (project / "parameters").iterdir()) == [
         "genomes.toml", "sequences.toml", "species.toml"]
 
     with pytest.raises(SystemExit) as exc:
@@ -60,14 +62,14 @@ def test_baseline_templates_are_native_cli_params(tmp_path):
                          ("sequences", sequences._add_sequence_args)]:
         parser = argparse.ArgumentParser()
         adder(parser)
-        params = load_params_file(str(project / "Parameters" / f"{level}.toml"),
+        params = load_params_file(str(project / "parameters" / f"{level}.toml"),
                                   {a.dest for a in parser._actions}, level, {level})
         assert params
         assert "seed" not in params
 
 
 def test_setup_refuses_existing_file_without_partial_writes(tmp_path, capsys):
-    parameters = tmp_path / "Parameters"
+    parameters = tmp_path / "parameters"
     parameters.mkdir()
     baseline = parameters / "genomes.toml"
     baseline.write_text("loss = 0.75\n")
@@ -98,7 +100,7 @@ def test_setup_rejects_bad_destinations(tmp_path, conflict):
         project = tmp_path
 
         if conflict == "parameters-file":
-            (project / "Parameters").write_text("keep")
+            (project / "parameters").write_text("keep")
         else:
             (project / "Snakefile").symlink_to(project / "absent")
 
@@ -125,11 +127,11 @@ def _snakemake(project, *args, success=True):
 
 def _small_suite(project):
     setup_suite(project)
-    (project / "Parameters/species.toml").write_text("birth = 1.0\nn-extant = 3\n")
-    (project / "Parameters/genomes.toml").write_text(
+    (project / "parameters/species.toml").write_text("birth = 1.0\nn-extant = 3\n")
+    (project / "parameters/genomes.toml").write_text(
         'resolution = "family"\ninitial-families = 2\nduplication = 0.0\n'
         'transfer = 0.0\nloss = 0.0\norigination = 0.0\n')
-    (project / "Parameters/sequences.toml").write_text('model = "gtr"\nlength = 12\n')
+    (project / "parameters/sequences.toml").write_text('model = "gtr"\nlength = 12\n')
     (project / "config.toml").write_text(
         '[suite]\nsimdir = "simulations"\nspecies_reps = 1\n'
         'genomes_reps = 2\nsequences_reps = 1\n'
@@ -183,7 +185,7 @@ def test_real_suite_reuses_upstream_and_does_not_rerun(tmp_path):
     for report in [*species_runs, *genome_runs, *sequence_runs]:
         assert report.exists()
 
-    baseline = project / "Parameters/species.toml"
+    baseline = project / "parameters/species.toml"
     baseline.write_text(baseline.read_text().replace("birth = 1.0", "birth = 2.0"))
     output = _snakemake(project, success=False)
     assert "lock" in output.lower()

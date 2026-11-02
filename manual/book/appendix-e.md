@@ -2,32 +2,51 @@
 
 <!-- --8<-- [start:snakemake] -->
 
-A simulation suite generates datasets over a Cartesian product of parameter values, with separate
-replicates for Species, Genomes and Sequences. It is for benchmarking downstream methods; it is not
-the software's own unit-test suite. Species simulations are shared by all matching Genomes runs,
-and Genomes simulations by all matching Sequences runs.
+When testing methods on simulated data, it is essential to test them over
+varying parameters.  Our [Snakemake](https://snakemake.github.io/) framework
+helps generate suites of test data.
 
-### Prepare and run a suite
+A simulation suite generates datasets over a Cartesian product of parameter
+values, with separate replicates for Species, Genomes and Sequences.  Tests of
+varying parameters at one level do not change the simulations at a previous
+level.  So, species simulations are shared by all matching Genomes runs, and
+Genomes simulations by all matching Sequences runs.
 
-The optional workflow runner requires Python 3.11 or newer. Preparing a suite and running zombi2
-itself do not require Snakemake.
+There are two ways to use the framework:
+
+1. Use the `zombi2 snakemake` command to generate a suite of test datasets in      
+   your project directory.
+
+2. Import our library in your Snakefile.
+
+
+### Prepare and run a suite with `zombi2 snakemake`
+
+Create and run a test suite directory with the following commands:
 
 ```bash
 pip install 'zombi2[snakemake]'
 zombi2 snakemake my_suite
 cd my_suite
-# Edit config.toml and Parameters/*.toml before running.
+# Edit config.toml before running:
 snakemake -c 1
 ```
 
 The setup command creates `Snakefile`, `config.toml`, and three baseline files:
-`Parameters/species.toml`, `Parameters/genomes.toml`, and `Parameters/sequences.toml`.
-Existing files are never overwritten. Each baseline is an ordinary zombi2 `--params` TOML file;
+`parameters/species.toml`, `parameters/genomes.toml`, and `parameters/sequences.toml`.
+Each of these TOML files are an ordinary zombi2 `--params` TOML file.
+The files in the `parameters/` directory define the defaults for **this project**.
+The defaults should specify a single value per parameter.
+
+The `config.toml` file specifies those parameters that should be varied.  Each
+parameter in this file should have mutiple values appearing as a list.  Each 
+Variable parameter...
+
+
 its comments explain conditional defaults and model-specific options. For example, replace the
 Species `n-extant` stop condition with `total-time` rather than enabling both.
 
-These files define **this project's defaults**, not immutable package defaults. Keep them with the
-suite so it remains reproducible. When any alternative of a grid parameter differs from its
+When any alternative of a grid parameter differs from its
 baseline, that parameter appears in directory names for **all** its alternatives, including the
 baseline value.
 Run `snakemake -n` to inspect the jobs before starting them; `-c` sets the number of available cores.
@@ -56,7 +75,7 @@ length = [500, 1000]
 ```
 
 That gives 2 Species runs, 8 Genomes runs and 16 Sequences runs. Baseline arrays, by contrast, are
-single parameter values. For example, these lines in `Parameters/sequences.toml` fix the model and
+single parameter values. For example, these lines in `parameters/sequences.toml` fix the model and
 its four nucleotide frequencies:
 
 ```toml
@@ -142,7 +161,7 @@ rule all:
 `build_all_zombi2_targets` supplies the final configured simulation targets for another rule's
 inputs. Keep your own aggregate rule explicitly marked `default_target: True` so an included
 wildcard rule does not become the default target. To select another project's TOML config, set
-`config["zombi2_config"] = "/path/to/project/config.toml"` before the include; its `Parameters/`
+`config["zombi2_config"] = "/path/to/project/config.toml"` before the include; its `parameters/`
 and relative `simdir` are resolved beside that config.
 
 The included rules expose these helpers:
@@ -170,7 +189,7 @@ rule analyze:
         "my_analysis {params.runs:q} && touch {output:q}"
 ```
 
-The analysis executable above stands for your own program. The marker dependency schedules the
+where `my_analysis` is the program your testing. The marker dependency schedules the
 simulations, while `params.runs` supplies their paths; arbitrary files inside a dataset are not
 individual Snakemake outputs. Python helpers are also available without importing Snakemake:
 `Suite(project).parameter_dirs(level, expanded=False)` and `parameter_strings` provide the wildcard
@@ -181,10 +200,5 @@ The Python API uses `Level`, imported from `zombi2.snakemake.parameters`, for le
 returns the preceding level (`None` for Species), and `chain` returns the ordered levels up to and
 including that member. The members retain their lowercase string
 values for configuration keys, paths, and CLI commands.
-
-This ports Zombi's simulation-suite design, replacing `zombiSnakemake` with
-`zombi2 snakemake`, YAML/TSV configuration with TOML, and T/G/S modes with the native Species,
-Genomes and Sequences commands. Traits, Joint, and downstream-analysis exporters are not included
-in this first port.
 
 <!-- --8<-- [end:snakemake] -->

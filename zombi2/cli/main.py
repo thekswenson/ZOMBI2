@@ -206,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         snakemake._add_snakemake_args,
         epilog=_examples(
             "  zombi2 snakemake my_suite/",
-            "  # edit my_suite/config.toml and my_suite/Parameters/*.toml",
+            "  # edit my_suite/config.toml",
             "  cd my_suite && snakemake -c 1",
         ))
 

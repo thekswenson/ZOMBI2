@@ -23,7 +23,7 @@ def test_installed_wheel_scaffolds_and_runs_native_pipeline(tmp_path):
         assert "zombi2/snakemake/templates/config.toml" in names
 
         for level in ("species", "genomes", "sequences"):
-            assert f"zombi2/snakemake/templates/Parameters/{level}.toml" in names
+            assert f"zombi2/snakemake/templates/parameters/{level}.toml" in names
 
     subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target),
                     str(wheel)], check=True, capture_output=True, text=True)
@@ -37,9 +37,9 @@ assert "snakemake" not in sys.modules
 assert Path(ZOMBI2_EXPORT_SNAKEFILE).is_file()
 assert main(["snakemake", "project"]) == 0
 root = Path("project")
-(root / "Parameters/species.toml").write_text("birth=1.0\\nn-extant=3\\n")
-(root / "Parameters/genomes.toml").write_text("initial-families=2\\nduplication=0.0\\ntransfer=0.0\\nloss=0.0\\norigination=0.0\\n")
-(root / "Parameters/sequences.toml").write_text('model="jc69"\\nlength=12\\n')
+(root / "parameters/species.toml").write_text("birth=1.0\\nn-extant=3\\n")
+(root / "parameters/genomes.toml").write_text("initial-families=2\\nduplication=0.0\\ntransfer=0.0\\nloss=0.0\\norigination=0.0\\n")
+(root / "parameters/sequences.toml").write_text('model="jc69"\\nlength=12\\n')
 suite = Suite(root)
 
 for level in ("species", "genomes", "sequences"):

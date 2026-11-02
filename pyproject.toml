@@ -8,7 +8,7 @@ name = "zombi2"
 dynamic = ["version"]
 description = "Simulating the evolution of species trees, genomes, sequences and traits"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Adrián A. Davín" }]
 keywords = ["phylogenetics", "simulation", "gene families", "birth-death", "evolution"]
 # The clean core is pure Python. numpy does the arithmetic; tqdm draws the progress bar the
@@ -22,13 +22,6 @@ dependencies = [
     "tqdm>=4.60,<5",
     # tab-completion of commands and flags; see zombi2/cli/main.py and the bash-completion file below
     "argcomplete>=3,<4",
-    # `tomllib` is standard from 3.11; on 3.10 the CLI's --params reader falls back to the tiny
-    # `tomli` backport, so on 3.10 it is a real runtime dependency. Undeclared, it was supplied
-    # transitively by pytest and mypy (both require it below 3.11) — so the dev environment and CI
-    # had it and a plain `pip install zombi2` on 3.10 did not, and --params died with a raw
-    # ModuleNotFoundError. No test run inside this project could have caught that; only a fresh
-    # install could. See tests/test_packaging.py.
-    "tomli>=1.1; python_version < '3.11'",
 ]
 license = "MIT"
 license-files = ["LICENSE"]
@@ -37,7 +30,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -54,10 +46,10 @@ Issues = "https://github.com/AADavin/zombi2/issues"
 # ruff is pinned to a minor series: its rule set (and its autofixes) evolve between releases, and
 # [tool.ruff.lint] below deliberately pins *which* rules we run — an unpinned linter would let a
 # ruff release turn CI red without a change on our side. Bump it deliberately.
-dev = ["pytest>=7", "pytest-cov", "scipy>=1.10", "ruff>=0.12,<0.13", "mypy>=1.11"]
+dev = ["pytest>=7", "pytest-cov", "scipy>=1.10", "ruff>=0.12,<0.13", "mypy>=1.11", "pytest-xdist"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
 
-# Snakemake 9 requires Python >=3.11; suite preparation and simulations still support 3.10.
+# Snakemake 9 shares the package's Python >=3.11 requirement.
 snakemake = ["snakemake>=9.12,<10"]
 
 # NOTE: there is no `reconparser` extra and no `bench` extra. Both used to be declared here for
@@ -121,8 +113,8 @@ testpaths = ["tests"]
 # unannotated functions are not analysed, which keeps the gate about what the package *promises*.
 #
 # No `python_version`: mypy checks against whatever interpreter it runs under. Pinning it to our
-# floor (3.10) sounds better than it is — numpy's own stubs are written in syntax that needs 3.12,
-# so the check dies inside numpy before reaching us. Nothing is lost by not pinning: 3.10 support is
+# floor (3.11) sounds better than it is — numpy's own stubs are written in syntax that needs 3.12,
+# so the check dies inside numpy before reaching us. Nothing is lost by not pinning: 3.11 support is
 # a runtime property, and the test matrix actually *runs* the suite there, which is the stronger
 # evidence anyway.
 files = ["zombi2"]
@@ -131,13 +123,6 @@ files = ["zombi2"]
 # tqdm ships no type information and has no stub package we depend on; the progress bar is optional
 # at runtime anyway (zombi2._runtime.progress falls back to a no-op without it).
 module = "tqdm.*"
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-# `tomllib` is standard from 3.11 and `tomli` is the 3.10 backport, so exactly one of the pair exists
-# on any supported Python — which is what the try/except in zombi2.cli._params selects between.
-# Whichever one the checking interpreter does not have is the one it cannot find.
-module = ["tomllib", "tomli"]
 ignore_missing_imports = true
 
 [tool.ruff]

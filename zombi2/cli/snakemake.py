@@ -18,7 +18,7 @@ def run(args, parser: argparse.ArgumentParser) -> int:
     except (OSError, ValueError) as e:
         parser.error(str(e))
 
-    print(f"Prepared {project}/ with Snakefile, config.toml and Parameters/*.toml.\n"
+    print(f"Prepared {project}/ with Snakefile, config.toml and parameters/*.toml.\n"
           f"Edit {project}/config.toml, then run:\n"
           f"  cd {shlex.quote(str(project))}\n"
           f"  snakemake -c 1\n"

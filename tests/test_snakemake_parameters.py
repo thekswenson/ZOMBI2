@@ -1,6 +1,7 @@
 """Core suite expansion, native parameter typing, and dataset protection."""
 from __future__ import annotations
 
+from enum import StrEnum
 import hashlib
 import os
 from pathlib import Path
@@ -16,7 +17,7 @@ from zombi2.snakemake.parameters import (
 
 def project(path, *, config=None, species=None, genomes=None, sequences=None):
     path.mkdir(exist_ok=True)
-    (path / "Parameters").mkdir(exist_ok=True)
+    (path / "parameters").mkdir(exist_ok=True)
     (path / "config.toml").write_text(config or "[suite]\n", encoding="utf-8")
     defaults = {
         "species": species or {"birth": 1.0, "n_extant": 3},
@@ -27,12 +28,13 @@ def project(path, *, config=None, species=None, genomes=None, sequences=None):
     }
 
     for level, values in defaults.items():
-        write_params(path / "Parameters" / f"{level}.toml", values)
+        write_params(path / "parameters" / f"{level}.toml", values)
 
     return Suite(path)
 
 
 def test_levels_are_ordered_string_enums(tmp_path):
+    assert issubclass(Level, StrEnum)
     assert list(Level) == [Level.SPECIES, Level.GENOMES, Level.SEQUENCES]
     assert Level("genomes") is Level.GENOMES
     assert Level.SPECIES.predecessor is None
@@ -236,7 +238,7 @@ def test_unknown_baseline_and_duplicate_aliases(tmp_path):
     with pytest.raises(ValueError, match="unknown parameter"):
         project(tmp_path, species={"birth": 1.0, "birht": 2.0})
 
-    (tmp_path / "Parameters" / "species.toml").write_text(
+    (tmp_path / "parameters" / "species.toml").write_text(
         "n_extant=3\nn-extant=4\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="duplicate"):

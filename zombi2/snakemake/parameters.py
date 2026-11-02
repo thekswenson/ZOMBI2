@@ -2,9 +2,15 @@
 
 Paths name every alternative of grid parameters that differ from project-local
 baselines in at least one alternative, in sorted parameter order.
-Replicates are zero-based and hierarchical: changing only a sequence parameter
-never creates another species or genomes simulation. No Snakemake dependency is
-needed to inspect a suite or scaffold a project.
+Replicates are zero-based.  Iterating over a parameter at one level of
+evolution does not change the upstream level's parameters.  So, for example,
+changing only a sequence parameter never creates another species or genomes
+simulation.
+
+To avoid overwriting completed datasets, each job is guarded by a lock file and
+a running-job guard.  To avoid incomplete datasets, runs are "staged" in a
+temporary directory called .zombi2-work under the suite's simdir, then moved to
+the final path when completed.
 """
 from __future__ import annotations
 
@@ -20,7 +26,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
-from enum import Enum
+from enum import StrEnum
 from urllib.parse import quote
 
 from zombi2.cli._params import load_params_file, tomllib
@@ -31,40 +37,37 @@ ZOMBI2_COMPLETION_FLAG = ".zombi2-complete"
 _RESERVED = {"help", "run", "source", "params", "flat", "force", "stream", "quiet"}
 
 
-class Level(str, Enum):
+class Level(StrEnum):
     """Simulation levels, in upstream-to-downstream workflow order.
 
     Members are strings as well as enum values, so they work as TOML keys,
     path components, and CLI command names. Iterate over ``Level`` for the
     supported levels; use ``Level(text)`` to validate a string from outside
-    Python. This uses ``str, Enum`` rather than ``StrEnum`` to support Python 3.10.
+    Python.
     """
 
     SPECIES = "species"
     GENOMES = "genomes"
     SEQUENCES = "sequences"
 
-    def __str__(self) -> str:
-        return self.value
-
     @property
     def predecessor(self) -> Level | None:
-        """Return the preceding level in declaration order, or None for Species."""
-        previous: Level | None = None
+        """Return the preceding workflow level, or None for Species."""
+        return _LEVEL_PREDECESSOR[self]
 
-        for level in type(self):
-            if level is self:
-                return previous
-
-            previous = level
-
-        return None
 
     @property
     def chain(self) -> tuple[Level, ...]:
         """Return the ordered workflow from Species through this level, inclusive."""
         predecessor = self.predecessor
         return (*predecessor.chain, self) if predecessor is not None else (self,)
+
+
+_LEVEL_PREDECESSOR: dict[Level, Level | None] = {
+    Level.SPECIES: None,
+    Level.GENOMES: Level.SPECIES,
+    Level.SEQUENCES: Level.GENOMES,
+}
 
 
 def load_suite_config(path: str | Path = "config.toml") -> dict:
@@ -266,7 +269,7 @@ class Suite:
     """Read a project's parameter grids and describe its simulation jobs in memory.
 
     Construction reads ``config.toml`` and the three project baselines,
-    ``Parameters/species.toml``, ``genomes.toml``, and ``sequences.toml``. It
+    ``parameters/species.toml``, ``genomes.toml``, and ``sequences.toml``. It
     validates their settings, expands each grid's Cartesian product, merges
     each combination with its level's baseline, and creates ``SuiteJob`` records
     for every replicate.
@@ -292,7 +295,7 @@ class Suite:
     Parameters
     ----------
     project_dir : str or pathlib.Path, optional
-        Project directory containing ``Parameters/``. Defaults to the current
+        Project directory containing ``parameters/``. Defaults to the current
         directory. Relative simulation paths are resolved against this directory.
     config_path : str or pathlib.Path, optional
         Suite TOML file, resolved relative to ``project_dir`` unless absolute.
@@ -374,7 +377,7 @@ class Suite:
                 raise ValueError(f"suite.{level}_reps must be a positive integer")
 
             self.replicates[level] = count
-            baseline_path = self.project_dir / "Parameters" / f"{level}.toml"
+            baseline_path = self.project_dir / "parameters" / f"{level}.toml"
             self.baseline_paths[level] = baseline_path
 
             # Detect aliases before the native reader normalizes them.

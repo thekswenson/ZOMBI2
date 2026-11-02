@@ -10,9 +10,9 @@ the right number of tips, that a rate does what it says — and every one of the
 the random stream shifted by a single draw and every number came out different.
 
 So this file records **digests**. A short run of each level is dumped to a canonical text form and
-hashed, and the hash is written down below. CI runs it on Linux, macOS and Windows across Python 3.10
-to 3.13, which is what turns the promise into a checked fact rather than a hope: six configurations,
-six independent Python hash seeds, one number.
+hashed, and the hash is written down below. CI runs it on Linux, macOS and Windows across Python 3.11
+to 3.13, which is what turns the promise into a checked fact rather than a hope: five configurations,
+five independent Python hash seeds, one number.
 
 **When one of these fails**, do not re-record it to make the suite green. The digest changing means
 the run changed, which is either a bug or a deliberate change to the model. If it is deliberate, it

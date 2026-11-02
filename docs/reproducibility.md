@@ -13,8 +13,8 @@ That command and the version it ran under are the whole record.
 ## What is guaranteed
 
 - **Same version + same arguments + same seed ⇒ identical output**, across operating systems, CPU
-  architectures and Python 3.10 – 3.13. This is checked rather than assumed:
-  `tests/test_reproducibility.py` hashes a run of every level against a recorded digest, on six CI
+  architectures and Python 3.11 – 3.13. This is checked rather than assumed:
+  `tests/test_reproducibility.py` hashes a run of every level against a recorded digest, on five CI
   configurations.
 - **Every run records how to repeat itself.** Each command writes a `run.zombi2` report with the
   arguments, the version and a `TO REPRODUCE` block. A conditioned run lists its driver's command

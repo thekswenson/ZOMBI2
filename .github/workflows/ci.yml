@@ -31,7 +31,7 @@ jobs:
         # a run writes a great many files. One job there is what lets the install instructions say
         # Windows works without anyone having to take it on trust.
         os: [ubuntu-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13"]
         os-name: [linux]
         include:
           - os: windows-latest

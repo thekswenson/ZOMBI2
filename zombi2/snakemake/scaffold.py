@@ -1,11 +1,11 @@
-"""Prepare an editable Snakemake suite without importing Snakemake itself."""
+"""Prepare an editable Snakemake suite."""
 from __future__ import annotations
 
 from pathlib import Path
 
 _TEMPLATES = Path(__file__).parent / "templates"
-_FILES = ("Snakefile", "config.toml", "Parameters/species.toml", "config.yaml",
-          "Parameters/genomes.toml", "Parameters/sequences.toml")
+_FILES = ("Snakefile", "config.toml", "parameters/species.toml", "config.yaml",
+          "parameters/genomes.toml", "parameters/sequences.toml")
 
 
 def setup_suite(directory: str | Path) -> Path:
@@ -20,10 +20,10 @@ def setup_suite(directory: str | Path) -> Path:
     if project.exists() and not project.is_dir():
         raise ValueError(f"not a directory: {project}")
 
-    parameters = project / "Parameters"
+    parameters = project / "parameters"
 
     if parameters.is_symlink() or (parameters.exists() and not parameters.is_dir()):
-        raise ValueError(f"expected a regular Parameters directory: {parameters}")
+        raise ValueError(f"expected a regular parameters directory: {parameters}")
 
     conflicts = [project / name for name in _FILES
                  if (project / name).exists() or (project / name).is_symlink()]

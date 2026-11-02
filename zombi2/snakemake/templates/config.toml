@@ -1,4 +1,4 @@
-# The Parameters/*.toml files define this project's baseline defaults.
+# The parameters/*.toml files define this project's baseline defaults.
 # Here, scalars fix one value and lists enumerate alternatives (Cartesian product).
 # A list-valued alternative needs a nested list; see the frequencies example below.
 

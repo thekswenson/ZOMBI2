@@ -27,15 +27,12 @@ the option name *is* the API keyword), and values are native TOML scalars/arrays
     duplication = 0.2
     write       = ["events", "profiles"]
 
-``tomllib`` is used on Python 3.11+; the tiny ``tomli`` backport on 3.10.
+TOML is parsed with the standard-library ``tomllib`` module (Python 3.11+).
 """
 
 from __future__ import annotations
 
-try:
-    import tomllib  # Python 3.11+
-except ModuleNotFoundError:  # pragma: no cover - exercised only on 3.10
-    import tomli as tomllib  # type: ignore[no-redef]
+import tomllib
 
 
 def _looks_like_an_eaten_path(path: str) -> bool:
