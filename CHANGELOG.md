@@ -11,6 +11,10 @@ which moves the entries below from `[Unreleased]` into a dated version section.
 
 ### Added
 
+- Bash tab-completion of commands and flags, with no setup: `argcomplete` is now a dependency and
+  the wheel installs `share/bash-completion/completions/zombi2`, which bash-completion loads
+  automatically (open a new shell after installing).
+
 - `zombi2 snakemake DIR` prepares a Species → Genomes → Sequences simulation suite with editable project-baseline TOML files, Cartesian parameter grids, hierarchical replicates, reproducible seeds, and protection against accidental reruns. The optional `snakemake` extra installs the workflow runner (Python 3.11+); packaged rules and parameter helpers can also be included in downstream Snakefiles through `ZOMBI2_EXPORT_SNAKEFILE`.
 
 ## [0.54.0] - 2026-10-25

@@ -553,8 +553,7 @@ class Suite:
 
         Call ``write_parameters(level, path)`` first! Any upstream job must
         already have completed: the CLI reads it through ``--from`` and the
-        published output links to its level directories. This method does not
-        execute dependencies.
+        published output links to its level directories.
         It invokes the equivalent of
         ``zombi2 <level> STAGING --params FILE --quiet`` with the current Python
         interpreter and captures stdout/stderr in ``log_file(level, path)``.
@@ -585,11 +584,11 @@ class Suite:
 
         try:
             descriptor = os.open(running, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            os.close(descriptor)
         except FileExistsError:
             raise FileExistsError(f"job already running (or interrupted): {running}; "
                                   "remove this guard only after checking no job is active") from None
 
-        os.close(descriptor)
         # Stage on the destination filesystem so publishing also works on mounted simdirs.
         staging = self.simdir / ".zombi2-work" / level / _digest(path)
         log = self.log_file(level, path)

@@ -20,6 +20,8 @@ dependencies = [
     # find out during someone's course.
     "numpy>=1.24,<3",
     "tqdm>=4.60,<5",
+    # tab-completion of commands and flags; see zombi2/cli/main.py and the bash-completion file below
+    "argcomplete>=3,<4",
     # `tomllib` is standard from 3.11; on 3.10 the CLI's --params reader falls back to the tiny
     # `tomli` backport, so on 3.10 it is a real runtime dependency. Undeclared, it was supplied
     # transitively by pytest and mypy (both require it below 3.11) — so the dev environment and CI
@@ -104,6 +106,11 @@ path = "zombi2/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["zombi2"]
+
+# pip drops this into <prefix>/share/bash-completion/completions/, which bash-completion loads
+# on demand (system, --user and venv installs), so Tab works with no setup by the user.
+[tool.hatch.build.targets.wheel.shared-data]
+"completion/zombi2.bash" = "share/bash-completion/completions/zombi2"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

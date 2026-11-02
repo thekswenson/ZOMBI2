@@ -14,6 +14,8 @@ import re
 import sys
 import warnings
 
+import argcomplete
+
 from zombi2 import __version__
 from zombi2.cli import genomes, joint, sequences, snakemake, species, tools, traits
 from zombi2.cli.framework import (
@@ -208,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             "  cd my_suite && snakemake -c 1",
         ))
 
+    argcomplete.autocomplete(parser)             # no-op unless the shell is asking for completions
     _apply_params_file(sub, argv)               # --params FILE seeds defaults; CLI flags override
     # Parse leniently so a stray flag is reported against the COMMAND, not the top level. Argparse
     # hands leftovers back to the parent, whose usage line lists the six commands rather than the
