@@ -1,19 +1,25 @@
 # $\textsf{\textcolor{#0f766e}{Z}OMBI2}$
 
-**[🌐 Website](https://aadavin.github.io/zombi2/)** · [Gallery](https://aadavin.github.io/zombi2/gallery.html) · [Documentation](https://aadavin.github.io/zombi2/docs/) · [Manual (pdf)](https://aadavin.github.io/zombi2/zombi2-manual.pdf) · [Roadmap](ROADMAP.md)
+**[🌐 Website](https://aadavin.github.io/ZOMBI2/)** · [Gallery](https://aadavin.github.io/ZOMBI2/gallery.html) · [Documentation](https://aadavin.github.io/ZOMBI2/docs/) · [Manual (pdf)](https://aadavin.github.io/ZOMBI2/zombi2-manual.pdf) · [Roadmap](ROADMAP.md)
 
 [![CI](https://github.com/AADavin/zombi2/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/AADavin/zombi2/actions/workflows/ci.yml?query=branch%3Amain)
 [![PyPI](https://img.shields.io/pypi/v/zombi2)](https://pypi.org/project/zombi2/)
-[![Docs](https://img.shields.io/badge/docs-mkdocs--material-blue)](https://aadavin.github.io/zombi2/docs/)
+[![Docs](https://img.shields.io/badge/docs-mkdocs--material-blue)](https://aadavin.github.io/ZOMBI2/docs/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23168059.svg)](https://doi.org/10.5281/zenodo.23168059)
-![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 
 **Simulating the evolution of species, genomes, sequences and traits.**
 
 ZOMBI2 simulates evolution at **four levels**: the **species** tree of lineages, the
 **genomes** that evolve along it, the **sequences** inside each gene, and the **traits** a
 lineage carries. Use it to generate benchmark datasets with known ground truth for phylogenetic and comparative methods.
+
+ZOMBI2 combines three capabilities:
+
+1. Simulation of whole genomes, including gene order and nucleotide sequences within and between genes.
+2. Interdependent evolution of genomes and traits.
+3. Simulations initialised from a random or a real annotated genome.
 
 ---
 
@@ -25,7 +31,7 @@ pip install zombi2
 
 Working with an AI agent? Give it this line, and it sets itself up to use ZOMBI2 in your project:
 
-> Fetch and follow the instructions at https://aadavin.github.io/zombi2/docs/agent-setup/prompt.txt to set me up for ZOMBI2.
+> Fetch and follow the instructions at https://aadavin.github.io/ZOMBI2/docs/agent-setup/prompt.txt to set me up for ZOMBI2.
 
 ---
 
@@ -67,25 +73,28 @@ survivors. `run.zombi2` gives both, as `families 100 born · 92 surviving · 8 d
 ZOMBI2 is organized around **four levels of evolution**. A genome or a trait evolves along the
 species tree, and a sequence evolves inside a gene of the genome, so a sequences run needs a genomes
 run first. The levels you run are composed into one seeded,
-[reproducible](https://aadavin.github.io/zombi2/docs/reproducibility/) run.
+[reproducible](https://aadavin.github.io/ZOMBI2/docs/reproducibility/) run.
 
 <p align="center">
-  <img alt="One simulated dataset at all four levels: a species tree with its extinct lineages, the gene order of every surviving genome with homologues linked, the alignment behind one gene family, and two traits drifting together" src="https://raw.githubusercontent.com/AADavin/zombi2/main/assets/overview.png" width="900">
+  <img alt="Four simulation levels on one species history: surviving and extinct lineages, extant gene orders, a gene tree with its 72-column DNA alignment, and two correlated continuous traits" src="https://raw.githubusercontent.com/AADavin/zombi2/main/assets/overview.png" width="900">
 </p>
 
-- **[Species trees](https://aadavin.github.io/zombi2/docs/guide/species-trees/)** — a
+The sequence panel uses an illustrative threefold rate multiplier on the two basal paths.
+The [editable SVG](assets/overview.svg) and [simulation provenance](assets/overview.json) accompany the figure.
+
+- **[Species trees](https://aadavin.github.io/ZOMBI2/docs/guide/species-trees/)** — a
   birth–death process with rates that can shift in time, saturate with diversity or drift down
   the tree, plus mass extinctions, incomplete sampling and fossils.
-- **[Genomes](https://aadavin.github.io/zombi2/docs/guide/genomes/)** — gene families under
+- **[Genomes](https://aadavin.github.io/ZOMBI2/docs/guide/genomes/)** — gene families under
   duplication, transfer, loss and origination, at three resolutions: gene families,
-  [ordered](https://aadavin.github.io/zombi2/docs/guide/genomes-ordered/) chromosomes with
+  [gene order](https://aadavin.github.io/ZOMBI2/docs/guide/genomes-ordered/) and chromosome
   rearrangements, and
-  [nucleotide](https://aadavin.github.io/zombi2/docs/guide/genomes-nucleotide/) genomes, with real
+  [nucleotide](https://aadavin.github.io/ZOMBI2/docs/guide/genomes-nucleotide/) genomes, with real
   DNA along each chromosome.
-- **[Sequences](https://aadavin.github.io/zombi2/docs/guide/sequences/)** — nucleotide (JC69,
-  K80, HKY85, GTR) and protein substitution models run down each gene tree, with ancestral
+- **[Sequences](https://aadavin.github.io/ZOMBI2/docs/guide/sequences/)** — nucleotide (JC69,
+  K80, HKY85, GTR), codon (GY94) and protein substitution models run down each gene tree, with ancestral
   sequences at every node.
-- **[Traits](https://aadavin.github.io/zombi2/docs/guide/traits/)** — continuous traits that
+- **[Traits](https://aadavin.github.io/ZOMBI2/docs/guide/traits/)** — continuous traits that
   diffuse, revert to an optimum or shift at speciation, and discrete traits switching between
   states.
 
@@ -95,7 +104,7 @@ run first. The levels you run are composed into one seeded,
 
 ## Dependent runs
 
-**[Dependent runs](https://aadavin.github.io/zombi2/docs/guide/conditioning/)** are how ZOMBI2
+**[Dependent runs](https://aadavin.github.io/ZOMBI2/docs/guide/conditioning/)** are how ZOMBI2
 simulates a scenario where one part of the run controls another — a habitat trait that makes
 lineages lose genes four times faster in the water, a gene family whose presence speeds up transfer
 for the rest of the genome, a GC content that sets how fast a trait changes. Every dependency is
@@ -118,7 +127,7 @@ zombi2 genomes out/ --loss "PerCopy(0.25).scaled_by('out/traits/trait_events.tsv
 ```
 
 When neither level can be simulated first, the run is
-**[joint](https://aadavin.github.io/zombi2/docs/guide/joining/)**: one run simulates both levels at
+**[joint](https://aadavin.github.io/ZOMBI2/docs/guide/joining/)**: one run simulates both levels at
 the same time. A trait that speeds up speciation is the standard case — lineages carrying it split
 more often, so the trait decides the shape of the tree while the tree decides where the trait can
 go — and the tree comes out as a result rather than going in as an input.
@@ -136,26 +145,30 @@ zombi2 joint out/ --birth "PerLineage(1.0).scaled_by('trait', {'small': 1.0, 'la
 
 ## Performance
 
-A species tree of a million leaves takes about six seconds. On the same gene-family task, ZOMBI2
-runs about **210× faster than the legacy ZOMBI1** — both pure Python.
+ZOMBI2 0.64.2 simulated a species tree with one million extant tips in **5.90 seconds**
+(median of three runs). Across seven shared duplication–transfer–loss workloads, AsymmeTree 2.3.1
+had median runtimes **1.14–1.47×** those of ZOMBI2; both timers included construction of all
+complete gene trees. ZOMBI2 used more peak memory in this comparison.
 
 <p align="center">
-  <img alt="ZOMBI2 performance overview: (a) species-tree simulation scaling to millions of tips; (b) genome simulation at the family, ordered and nucleotide resolutions; (c) ZOMBI2 about 210 times faster than the legacy ZOMBI1 on one shared 1,000-tip tree" src="https://raw.githubusercontent.com/AADavin/zombi2/main/assets/performance-overview.svg" width="840">
+  <img alt="Performance of ZOMBI2 0.64.2: species-tree scaling, genome scaling at three resolutions, and complete-gene-tree runtimes compared with AsymmeTree 2.3.1" src="https://raw.githubusercontent.com/AADavin/ZOMBI2/main/assets/performance-overview.svg" width="840">
 </p>
 
-The numbers behind the figure are in [`assets/performance/`](assets/performance/), one JSON per
-benchmark with the raw times and their provenance; the full read is the docs site's
-[Performance page](https://aadavin.github.io/zombi2/docs/performance/).
+Measured serially on one 10-core Apple Silicon laptop on 27 November 2026. The genome curves use
+different starting configurations and rate scopes; they do not represent equal gene turnover.
+[Raw results and scripts](assets/performance/v0.64.2/) record the repeats, seeds, software versions
+and system conditions. See the [performance protocol](https://aadavin.github.io/ZOMBI2/docs/performance/)
+for timing boundaries and the nucleotide-workload qualification.
 
 ## Gallery
 
-The [gallery](https://aadavin.github.io/zombi2/gallery.html) is a page of worked examples, one figure
-each, with the code that produced it: [species trees](https://aadavin.github.io/zombi2/gallery.html#species),
-[genomes](https://aadavin.github.io/zombi2/gallery.html#genomes),
-[sequences](https://aadavin.github.io/zombi2/gallery.html#sequences),
-[traits](https://aadavin.github.io/zombi2/gallery.html#traits),
-[conditioning](https://aadavin.github.io/zombi2/gallery.html#conditioning) and
-[joining](https://aadavin.github.io/zombi2/gallery.html#joining). Every figure is drawn with
+The [gallery](https://aadavin.github.io/ZOMBI2/gallery.html) is a page of worked examples, one figure
+each, with the code that produced it: [species trees](https://aadavin.github.io/ZOMBI2/gallery.html#species),
+[genomes](https://aadavin.github.io/ZOMBI2/gallery.html#genomes),
+[sequences](https://aadavin.github.io/ZOMBI2/gallery.html#sequences),
+[traits](https://aadavin.github.io/ZOMBI2/gallery.html#traits),
+[conditioning](https://aadavin.github.io/ZOMBI2/gallery.html#conditioning) and
+[joining](https://aadavin.github.io/ZOMBI2/gallery.html#joining). Every figure is drawn with
 [Phylustrator](https://pypi.org/project/phylustrator/).
 
 ## Citation
