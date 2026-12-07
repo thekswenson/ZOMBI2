@@ -1,7 +1,18 @@
 """Typed parameter grids and safe native-CLI execution for simulation suites.
 
-Paths name every alternative of grid parameters that differ from project-local
-baselines in at least one alternative, in sorted parameter order.
+Paths contain the grid parameters in them.  Only parameters that differ from
+project baselines are used in the path.
+
+For example, if the config.toml file has a section
+
+[genomes]
+duplication = [0.1, 0.2]
+loss = [0.1, 0.25]
+
+one set of simulations for a parameter combination will reside at:
+
+sequences/speciesparams-rep0/genomesparams-rep0/duplication-0.2/loss-0.25/sequencesparams-rep0/run/
+
 Replicates are zero-based.  Iterating over a parameter at one level of
 evolution does not change the upstream level's parameters.  So, for example,
 changing only a sequence parameter never creates another species or genomes
@@ -364,8 +375,8 @@ class Suite:
 
         self.state_dir /= _digest(str(self.simdir.resolve()))[:16]
         self.replicates = {}
-        self.baseline_paths = {}
-        self.baselines = {}
+        self.default_tomls = {}
+        self.defaults = {}
         self._variants = {}
         self._jobs = {}
         parents: list[SuiteJob | None] = [None]
@@ -377,20 +388,20 @@ class Suite:
                 raise ValueError(f"suite.{level}_reps must be a positive integer")
 
             self.replicates[level] = count
-            baseline_path = self.project_dir / "parameters" / f"{level}.toml"
-            self.baseline_paths[level] = baseline_path
+            default_toml = self.project_dir / "parameters" / f"{level}.toml"
+            self.default_tomls[level] = default_toml
 
             # Detect aliases before the native reader normalizes them.
-            raw = load_suite_config(baseline_path)
-            _normalize({k: v for k, v in raw.items() if not isinstance(v, dict)}, str(baseline_path))
+            raw = load_suite_config(default_toml)
+            _normalize({k: v for k, v in raw.items() if not isinstance(v, dict)}, str(default_toml))
 
             if isinstance(raw.get(level), dict):
-                _normalize(raw[level], str(baseline_path))
+                _normalize(raw[level], str(default_toml))
 
             valid = {a.dest for a in _parser(level)._actions} - _RESERVED
-            baseline = load_params_file(str(baseline_path), valid, level.value, {stage.value for stage in Level})
-            _validate(level, baseline, str(baseline_path))
-            self.baselines[level] = baseline
+            baseline = load_params_file(str(default_toml), valid, level.value, {stage.value for stage in Level})
+            _validate(level, baseline, str(default_toml))
+            self.defaults[level] = baseline
 
             grid = config.get(level, {})
 

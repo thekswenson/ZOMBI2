@@ -27,9 +27,9 @@ def build_all_zombi2_targets(wildcards=None, level: Level = Level.SEQUENCES):
 
 
 rule zombi2_parameters_species:
-    """Merge the project species baseline and grid, with an effective seed."""
+    """Merge the project species default params and grid, with an effective seed."""
     input:
-        baseline=str(ZOMBI2_SUITE.baseline_paths[Level.SPECIES])
+        defaults=str(ZOMBI2_SUITE.default_toml[Level.SPECIES])
     output:
         ZOMBI2_STATE_DIR + "/parameters/species/{zombi2_species}.toml"
     wildcard_constraints:
@@ -41,9 +41,9 @@ rule zombi2_parameters_species:
 
 
 rule zombi2_parameters_genomes:
-    """Merge the project genomes baseline and grid, with an effective seed."""
+    """Merge the project genomes default params and grid, with an effective seed."""
     input:
-        baseline=str(ZOMBI2_SUITE.baseline_paths[Level.GENOMES])
+        defaults=str(ZOMBI2_SUITE.default_toml[Level.GENOMES])
     output:
         ZOMBI2_STATE_DIR + "/parameters/genomes/{zombi2_genomes}.toml"
     wildcard_constraints:
@@ -55,9 +55,9 @@ rule zombi2_parameters_genomes:
 
 
 rule zombi2_parameters_sequences:
-    """Merge the project sequences baseline and grid, with an effective seed."""
+    """Merge the project sequences default params and grid, with an effective seed."""
     input:
-        baseline=str(ZOMBI2_SUITE.baseline_paths[Level.SEQUENCES])
+        defaults=str(ZOMBI2_SUITE.default_toml[Level.SEQUENCES])
     output:
         ZOMBI2_STATE_DIR + "/parameters/sequences/{zombi2_sequences}.toml"
     wildcard_constraints:
